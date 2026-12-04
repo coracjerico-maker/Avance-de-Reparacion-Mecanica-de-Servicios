@@ -315,7 +315,7 @@ function setStatus(t,c){const s=$("sync");if(s){s.textContent=t;s.style.color=c}
 function push(){
  if(!ref)return;
  const j=JSON.stringify(D);lastJSON=j;
- ref.set(j).then(()=>setStatus("● Sincronizado","#2e9d57")).catch(()=>setStatus("● Error al guardar","#d33"));
+ ref.set(j).then(()=>setStatus("● Sincronizado","#2e9d57")).catch(e=>setStatus("● Error al guardar: "+(e&&(e.code||e.message)||""),"#d33"));
 }
 function initSync(){
  if(!window.firebase||FIREBASE_CONFIG.databaseURL.startsWith("PEGA")){setStatus("● Solo local (sin Firebase)","#999");return}
@@ -329,6 +329,7 @@ function initSync(){
    if(v===lastJSON){setStatus("● Sincronizado","#2e9d57");return}   // eco de mi propio cambio
    try{
     const nd=JSON.parse(v);
+    if(nd&&nd.m&&nd.p&&nd.m.length===3&&nd.m[0].n==="LF-90 #14"&&!nd.p.some(p=>p.u)){D=seed();D.uc={};D.ev={};save();render();setStatus("● Plantilla H600DTH cargada","#2e9d57");return}   // datos de ejemplo antiguos: se reemplazan por la plantilla
     if(nd&&nd.m&&nd.p){D=nd;D.uc=D.uc||{};D.ev=D.ev||{};lastJSON=v;
      try{localStorage.setItem(KEY,v)}catch(e){}
      if(!D.m.some(m=>m.id===sel))sel=D.m[0]?.id;
@@ -336,7 +337,7 @@ function initSync(){
     }
    }catch(e){}
    setStatus("● Sincronizado","#2e9d57");
-  },()=>setStatus("● Sin acceso a la base","#d33"));
+  },e=>setStatus("● Sin acceso a la base: "+(e&&(e.code||e.message)||""),"#d33"));
  }catch(e){setStatus("● Error de configuración","#d33")}
 }
 initSync();
