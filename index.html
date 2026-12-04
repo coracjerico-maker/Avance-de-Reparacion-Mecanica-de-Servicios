@@ -62,7 +62,7 @@ input[type=color]{padding:2px;height:36px;width:100%}
 .unit>.hd h2{margin:0;font-size:22px}
 .comp .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:720px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:840px}
 th,td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
 th{color:var(--mute);font-weight:600;font-size:12px}
 td select{border-left-width:6px;font-weight:600;padding:2px 4px;font-size:13px}
@@ -77,13 +77,22 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 form label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
 form .full{grid-column:1/-1}
 textarea{font:inherit;padding:5px 8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:3px;resize:vertical;width:100%}
+.ok{display:inline-block;margin-left:8px;width:20px;height:20px;line-height:20px;border-radius:50%;background:var(--ok);color:#fff;text-align:center;font:700 13px system-ui,sans-serif;vertical-align:middle}
+#dp{max-width:660px}
+#dp form{grid-template-columns:repeat(6,1fr);gap:10px 12px}
+#dp .s2{grid-column:span 2}#dp .s3{grid-column:span 3}#dp .s4{grid-column:span 4}#dp .s6,#dp .sec,#dp .dh,#dp .acts{grid-column:1/-1}
+#dp input,#dp select,#dp textarea{width:100%}
+#dp .dh{font-size:26px;margin:0}
+#dp .sec{font:600 14px "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:2px;margin-top:4px}
+#dp .acts{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+@media(max-width:560px){#dp .s2,#dp .s3,#dp .s4{grid-column:1/-1}#dp .acts{flex-wrap:wrap}}
 form .acts{grid-column:1/-1;display:flex;gap:8px;justify-content:space-between}
 </style>
 </head>
 <body>
 <header>
   <div><h1>Control de reparación de sondas – Área Mecánica de Servicios</h1><p>Avance por sonda, componente y pieza según su etapa</p></div>
-  <div class="tools"><button class="btn" id="ns">Nueva sonda</button><button class="btn primary" id="np">Nueva pieza</button></div>
+  <div class="tools"><button class="btn" id="tpl" title="Agrega a la sonda seleccionada las unidades, componentes y piezas del formato H600DTH">Cargar plantilla</button><button class="btn" id="ns">Nueva sonda</button><button class="btn primary" id="np">Nueva pieza</button></div>
 </header>
 <main>
   <div class="vt" id="vt"></div>
@@ -95,16 +104,21 @@ form .acts{grid-column:1/-1;display:flex;gap:8px;justify-content:space-between}
 </main>
 
 <dialog id="dp"><form id="fp" method="dialog">
-  <label>Sonda<select name="sonda" required></select></label>
-  <label>Unidad<select name="unidad"></select><input name="unidadN" placeholder="Nombre de la nueva unidad (Ej. Unidad de potencia)" hidden></label>
-  <label>Kit / componente<select name="comp"></select><input name="compN" placeholder="Nombre del nuevo kit (Ej. Kit motor diesel)" hidden></label>
-  <label>Pieza<input name="pieza" required placeholder="Ej. Soporte"></label>
-  <label>Código<input name="cod" placeholder="Ej. 4521-A"></label>
-  <label>Cantidad<input name="cant" type="number" min="1" value="1"></label>
-  <label>Etapa<select name="etapa"></select></label>
-    <label>N.º de RQ<input name="oc"></label>
-  <label>N.º de SMM3<input name="smm"></label>
-  <label>Fecha prometida<input name="fecha" type="date"></label>
+  <h2 id="pt" class="dh">Nueva pieza</h2>
+  <div class="sec">Ubicación</div>
+  <label class="s6">Sonda<select name="sonda" required></select></label>
+  <label class="s3">Unidad<select name="unidad"></select><input name="unidadN" placeholder="Nombre de la nueva unidad" hidden></label>
+  <label class="s3">Kit / componente<select name="comp"></select><input name="compN" placeholder="Nombre del nuevo kit" hidden></label>
+  <div class="sec">Pieza</div>
+  <label class="s4">Pieza<input name="pieza" required placeholder="Ej. Soporte"></label>
+  <label class="s2">Código<input name="cod" placeholder="Ej. 4521-A"></label>
+  <label class="s2">Cantidad<input name="cant" type="number" min="1" value="1"></label>
+  <label class="s4">Observación<textarea name="obs" rows="2" placeholder="Daño encontrado, trabajo a realizar…"></textarea></label>
+  <div class="sec">Seguimiento</div>
+  <label class="s3">Etapa<select name="etapa"></select></label>
+  <label class="s3">Fecha prometida<input name="fecha" type="date"></label>
+  <label class="s3">N.º de RQ<input name="oc"></label>
+  <label class="s3">N.º de SMM3<input name="smm"></label>
   <div class="acts"><button type="button" class="btn" id="dd">Eliminar</button><span><button type="button" class="btn" id="cp">Cerrar</button> <button type="button" class="btn" id="ga" title="Guarda la pieza y deja abierto el formulario en el mismo kit">Guardar y agregar otra</button> <button class="btn primary" type="submit">Guardar pieza</button></span></div>
 </form></dialog>
 
@@ -151,7 +165,7 @@ const days=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 const fmt=s=>{if(!s)return"—";const[y,m,d]=s.split("-");return d+"/"+m};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const TPL=[["CONTROL PANEL","ESTRUCTURA","ESTRUCTURA"],["CONTROL PANEL","KIT BLOCK PVG-32","KIT BLOCK PVG-32"],["CONTROL PANEL","KIT BLOCK PANEL","KIT BLOCK PANEL"],["CONTROL PANEL","KIT BLOCK PVG - 120","KIT BLOCK PVG - 120"],["CONTROL PANEL","KIT MANIFOLD DE CONTROL","KIT MANIFOLD DE CONTROL"],["CONTROL PANEL","DISTRIBUIDOR DE AGUA","DISTRIBUIDOR DE AGUA"],["CONTROL PANEL","SOPORTE DE EXTINTOR","SOPORTE DE EXTINTOR"],["CONTROL PANEL","KIT VALVULA DE PRE TORQUE","KIT VALVULA DE PRE TORQUE"],["CONTROL PANEL","KIT VALVULA DE ALTA Y BAJA DE ORUGA","KIT VALVULA DE ALTA Y BAJA DE ORUGA"],["CONTROL PANEL","KIT SWITCH DE PRESION RETROCESO","KIT SWITCH DE PRESION RETROCESO"],["CONTROL PANEL","KIT CAUDALIMETRO","KIT CAUDALIMETRO"],["CONTROL PANEL","CAJA CONTROL DE MANDOS Y ELECTRICO","CAJA CONTROL DE MANDOS Y ELECTRICO"],["SONDA DE PERFORACION","MESA DE BASTIDOR","MESA DE BASTIDOR"],["SONDA DE PERFORACION","MASTIL INFERIOR","MASTIL INFERIOR"],["SONDA DE PERFORACION","APOYO FRONTAL","APOYO FRONTAL"],["SONDA DE PERFORACION","MASTIL SUPERIOR","MASTIL SUPERIOR"],["SONDA DE PERFORACION","POLEA WIRELINE","POLEA WIRELINE"],["SONDA DE PERFORACION","GUIADOR DE TUBO","GUIADOR DE TUBO"],["SONDA DE PERFORACION","CONJUNTO DE PISTON DE AVANCE","CONJUNTO DE PISTON DE AVANCE"],["SONDA DE PERFORACION","SOPORTE TELESCOPICO - LARGO","SOPORTE TELESCOPICO - LARGO"],["SONDA DE PERFORACION","CONJUNTO PISTON DE INCLINACION IZQUIERDO","CONJUNTO PISTON DE INCLINACION IZQUIERDO"],["SONDA DE PERFORACION","CONJUNTO PISTON DE INCLINACION DERECHO","CONJUNTO PISTON DE INCLINACION DERECHO"],["SONDA DE PERFORACION","CONJUNTO PISTON DE DESPLAZAMIENTO DE MASTIL INFERIOR","CONJUNTO PISTON DE DESPLAZAMIENTO DE MASTIL INFERIOR"],["SONDA DE PERFORACION","CONJUNTO GRAMPA HIDRAULICA","CONJUNTO GRAMPA HIDRAULICA"],["SONDA DE PERFORACION","CUNA DE UNIDAD DE ROTACION","CUNA DE UNIDAD DE ROTACION"],["SONDA DE PERFORACION","BASE GUIADOR DE GRAMPA","BASE GUIADOR DE GRAMPA"],["SONDA DE PERFORACION","GUARDA PROTECTORA","GUARDA PROTECTORA"],["SONDA DE PERFORACION","KIT DE WINCHE DE IZAJE","WINCHE DE IZAJE"],["SONDA DE PERFORACION","KIT DE WINCHE DE IZAJE","KIT WINCHE DE IZAJE / TENSIONADOR DE WINCHE DE IZAJE"],["SONDA DE PERFORACION","KIT DE WINCHE DE IZAJE","TENSIONADOR DE WINCHE DE IZAJE / TENSOR DE SUSPENSION"],["SONDA DE PERFORACION","KIT DE WINCHE DE IZAJE","TENSIONADOR DE WINCHE DE IZAJE / RODILLO TENSOR"],["SONDA DE PERFORACION","KIT MANIFOLD DE PILOTO CRUZADO","KIT MANIFOLD DE PILOTO CRUZADO"],["SONDA DE PERFORACION","CONJUNTO UNIDAD DE ROTACION","KIT DE UNIDAD DE ROTACION"],["SONDA DE PERFORACION","CONJUNTO UNIDAD DE ROTACION","KIT SENSOR DE ROTACION"],["SONDA DE PERFORACION","CONJUNTO UNIDAD DE ROTACION","UNIDAD DE ROTACION"],["SONDA DE PERFORACION","CONJUNTO UNIDAD DE ROTACION","CHUCK U.R."],["SONDA DE PERFORACION","CONJUNTO UNIDAD DE ROTACION","KIT ENGRANAJE INTERNO"],["SONDA DE PERFORACION","CONJUNTO UNIDAD DE ROTACION","KIT CAJA DE CAMBIOS LF 90"],["SONDA DE PERFORACION","CONJUNTO UNIDAD DE ROTACION","KIT MOTOR HIDRAULICO"],["SONDA DE PERFORACION","LIMITADOR DE CARRERA","LIMITADOR DE CARRERA"],["SONDA DE PERFORACION","SOPORTE TELESCOPICO - CORTO","SOPORTE TELESCOPICO - CORTO"],["SONDA DE PERFORACION","PLATAFORMA DE MANIOBRA","PLATAFORMA DE MANIOBRA"],["UNIDAD DE POTENCIA","ESTRUCTURA","ESTRUCTURA"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT MOTOR DIESEL"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT IN SISTEMA INTERCOOLER"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT OUT SISTEMA INTERCOOLER"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT SISTEMA DE ADMISION"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT SISTEMA DE ESCAPE"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT OUT SIST. DE REFRIGERACION"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT SIS. DE REFRIGERACION DE EMERGENCIA PRIMARIO"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT IN SISTEMA DE REFRIGERACION"],["UNIDAD DE POTENCIA","CONJUNTO DE MOTOR DIESEL","KIT SIS. DE REFRIGERACION DE EMERGENCIA SECUNDARIO"],["UNIDAD DE POTENCIA","KIT ACOPLE MOTOR BOMBA","KIT ACOPLE MOTOR BOMBA"],["UNIDAD DE POTENCIA","TANQUE HIDRAULICO","TANQUE HIDRAULICO"],["UNIDAD DE POTENCIA","KIT BOMBA HIDRAULICA","KIT BOMBA HIDRAULICA"],["UNIDAD DE POTENCIA","KIT FILTRACION","KIT FILTRACION"],["UNIDAD DE POTENCIA","KIT BOMBA MANUAL","KIT BOMBA MANUAL"],["UNIDAD DE POTENCIA","KIT VALVULA HIDRAULICA DIVISORA","KIT VALVULA HIDRAULICA DIVISORA"],["UNIDAD DE POTENCIA","KIT VALVULA HIDRAULICA DIVISORA 1/2\"","KIT VALVULA HIDRAULICA DIVISORA 1/2\""],["UNIDAD DE PLATAFORMA MOVIL","PLATAFORMA MOVIL","PLATAFORMA MOVIL"],["UNIDAD DE PLATAFORMA MOVIL","KIT WINCHE WIRELINE","WINCHE WIRELINE"],["UNIDAD DE PLATAFORMA MOVIL","KIT WINCHE WIRELINE","ORDENADOR DE WINCHE WIRELINE"],["UNIDAD DE PLATAFORMA MOVIL","KIT WINCHE WIRELINE","ORDENADOR DE WINCHE WIRELINE / KIT DE BLOQUE ORDENADOR"],["UNIDAD DE PLATAFORMA MOVIL","KIT WINCHE WIRELINE","ORDENADOR DE WINCHE WIRELINE / EJE SIN FIN"],["UNIDAD DE PLATAFORMA MOVIL","MONTAJE SOBRE ORUGA","MONTAJE SOBRE ORUGA"],["UNIDAD DE PLATAFORMA MOVIL","ESTABILIZADOR HIDRAULICO","ESTABILIZADOR HIDRAULICO"],["UNIDAD DE PLATAFORMA MOVIL","TANQUE DE COMBUSTIBLE","TANQUE DE COMBUSTIBLE"],["UNIDAD DE PLATAFORMA MOVIL","KIT ENFRIADOR AIRE Y ACEITE","KIT ENFRIADOR AIRE Y ACEITE"],["UNIDAD DE PLATAFORMA MOVIL","KIT BLOQUE DE MANDOS","KIT BLOQUE DE MANDOS"],["MIXER","MIXER","MIXER"],["BOMBA DE AGUA 435","CONJUNTO BOMBA DE AGUA 435","BOMBA DE AGUA 435"],["BOMBA DE AGUA 435","CONJUNTO BOMBA DE AGUA 435","VALVULA DE ALIVIO"],["BOMBA DE AGUA 435","CONJUNTO BOMBA DE AGUA 435","KIT BOMBA DE AGUA 435"],["BOMBA DE AGUA 435","ACOPLE DE M. CHARLYNN","ACOPLE DE M. CHARLYNN"],["KIT MANGUERAS","KIT MANGUERAS","KIT MANGUERAS"],["ACCESORIOS ADICIONALES","ACCESORIOS ADICIONALES","ACCESORIOS ADICIONALES"],["IMPLEMENTOS DE SEGURIDAD","IMPLEMENTOS DE SEGURIDAD","IMPLEMENTOS DE SEGURIDAD"]];
-const mkP=(s,t,i)=>({id:"p"+i,s,u:t[0],c:t[1],p:t[2],cod:"",cant:1,e:"Pendiente",prov:"",oc:"",smm:"",f:""});
+const mkP=(s,t,i)=>({id:"p"+i,s,u:t[0],c:t[1],p:t[2],cod:"",cant:1,e:"Pendiente",prov:"",oc:"",smm:"",obs:"",f:""});
 const seed=()=>({m:[{id:"m1",n:"H600DTH",ing:iso(0),com:iso(30)}],p:TPL.map((t,i)=>mkP("m1",t,i+1))});
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.m||!D.p)D=seed();
@@ -188,8 +202,8 @@ function render(){
  $("det").innerHTML=`<div class="tools" style="justify-content:space-between"><div><h2 style="margin:0">${esc(m.n)}</h2><span class="sub">Ingreso ${fmt(m.ing)} · programada ${fmt(m.com)}</span></div><div><span class="num" style="font-size:40px;font-weight:700">${prog(ps)}%</span> <button class="btn sm" id="em">Editar sonda</button></div></div>
  ${ps.length?seg(ps):""}
  <div class="legend">${ST.map((e,i)=>`<span><b style="background:var(--c${i})"></b>${e} ${ps.filter(p=>p.e===e).length}</span>`).join("")} <button class="btn sm" id="ca">Contraer todo</button> <button class="btn sm" id="xa">Expandir todo</button>${fe?` <button class="btn sm" id="cf">Quitar filtro: ${fl()}</button>`:""}</div>`+
- (units.length?units.map(u=>{const raw=u==="Sin unidad"?"":u,col=D.uc[ukey(m.id,raw)]||"var(--accent)",up=ps.filter(p=>U(p)===u),ks=[...new Set(up.map(p=>p.c))].filter(c=>shown.some(p=>U(p)===u&&p.c===c));const uk=ukey(m.id,raw),cu=COL.has(uk);return `<div class="unit" style="border-left-color:${col}"><div class="hd"><h2><button class="tg" data-tu="${esc(uk)}" aria-expanded="${!cu}">${esc(u)}</button></h2><span class="r"><span class="sub">${up.filter(p=>p.e==="Listo").length}/${up.length} listas</span><span class="pct u${prog(up)>=100?" full":""}">${prog(up)}%</span><button class="btn sm" data-eu="${esc(raw)}">Editar unidad</button></span></div>${seg(up)}`+(cu?[]:ks).map(c=>{const kk=uk+"|"+c,ck=COL.has(kk),cp=up.filter(p=>p.c===c);return `<div class="comp"><div class="hd"><h3><button class="tg" data-tk="${esc(kk)}" aria-expanded="${!ck}">${esc(c)}</button></h3><span class="r"><span class="sub">${cp.filter(p=>p.e==="Listo").length}/${cp.length} listas</span><span class="pct k${prog(cp)>=100?" full":""}">${prog(cp)}%</span><button class="btn sm" data-ek="${esc(kk)}">Editar componente</button><button class="btn sm" data-ev="${esc(kk)}">Evaluación${D.ev[kk]?" ✓":""}</button></span></div>${seg(cp)}`+(ck?"":`<div class="scroll"><table><colgroup><col style="width:22%"><col style="width:13%"><col style="width:9%"><col style="width:18%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:8%"></colgroup><thead><tr><th>Pieza</th><th>Código</th><th>Cantidad</th><th>Etapa</th><th>RQ</th><th>SMM3</th><th>Prometida</th><th></th></tr></thead><tbody>`+
- cp.filter(p=>fm(p)).map(p=>`<tr><td>${esc(p.p)}</td><td>${esc(p.cod||"—")}</td><td>${p.cant||1}</td><td><select data-pe="${p.id}" style="border-left-color:var(--c${idx(p.e)})" aria-label="Etapa de ${esc(p.p)}">${ST.map(e=>`<option${e===p.e?" selected":""}>${e}</option>`).join("")}</select></td><td>${esc(p.oc||"—")}</td><td>${esc(p.smm||"—")}</td><td class="${late(p)?"late":""}">${fmt(p.f)}${late(p)?" (atrasada)":""}</td><td><button class="btn sm" data-ep="${p.id}">Editar</button></td></tr>`).join("")+`</tbody></table></div>`)+`</div>`}).join("")+`</div>`}).join(""):
+ (units.length?units.map(u=>{const raw=u==="Sin unidad"?"":u,col=D.uc[ukey(m.id,raw)]||"var(--accent)",up=ps.filter(p=>U(p)===u),ks=[...new Set(up.map(p=>p.c))].filter(c=>shown.some(p=>U(p)===u&&p.c===c));const uk=ukey(m.id,raw),cu=COL.has(uk);return `<div class="unit" style="border-left-color:${col}"><div class="hd"><h2><button class="tg" data-tu="${esc(uk)}" aria-expanded="${!cu}">${esc(u)}</button></h2><span class="r"><span class="sub">${up.filter(p=>p.e==="Listo").length}/${up.length} listas</span><span class="pct u${prog(up)>=100?" full":""}">${prog(up)}%</span><button class="btn sm" data-eu="${esc(raw)}">Editar unidad</button></span></div>${seg(up)}`+(cu?[]:ks).map(c=>{const kk=uk+"|"+c,ck=COL.has(kk),cp=up.filter(p=>p.c===c);return `<div class="comp"><div class="hd"><h3><button class="tg" data-tk="${esc(kk)}" aria-expanded="${!ck}">${esc(c)}</button>${D.ev[kk]?'<span class="ok" title="Con evaluación" aria-label="Con evaluación">✓</span>':""}</h3><span class="r"><span class="sub">${cp.filter(p=>p.e==="Listo").length}/${cp.length} listas</span><span class="pct k${prog(cp)>=100?" full":""}">${prog(cp)}%</span><button class="btn sm" data-ek="${esc(kk)}">Editar componente</button><button class="btn sm" data-ev="${esc(kk)}">Evaluación</button></span></div>${seg(cp)}`+(ck?"":`<div class="scroll"><table><colgroup><col style="width:17%"><col style="width:10%"><col style="width:7%"><col style="width:17%"><col style="width:14%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:9%"></colgroup><thead><tr><th>Pieza</th><th>Código</th><th>Cantidad</th><th>Observación</th><th>Etapa</th><th>RQ</th><th>SMM3</th><th>Prometida</th><th></th></tr></thead><tbody>`+
+ cp.filter(p=>fm(p)).map(p=>`<tr><td>${esc(p.p)}</td><td>${esc(p.cod||"—")}</td><td>${p.cant||1}</td><td>${esc(p.obs||"—")}</td><td><select data-pe="${p.id}" style="border-left-color:var(--c${idx(p.e)})" aria-label="Etapa de ${esc(p.p)}">${ST.map(e=>`<option${e===p.e?" selected":""}>${e}</option>`).join("")}</select></td><td>${esc(p.oc||"—")}</td><td>${esc(p.smm||"—")}</td><td class="${late(p)?"late":""}">${fmt(p.f)}${late(p)?" (atrasada)":""}</td><td><button class="btn sm" data-ep="${p.id}">Editar</button></td></tr>`).join("")+`</tbody></table></div>`)+`</div>`}).join("")+`</div>`}).join(""):
  `<div class="empty">${ps.length?(fe===LATE?"Ninguna pieza atrasada.":"Ninguna pieza está en esta etapa."):"Esta sonda aún no tiene piezas. Agrega la primera con “Nueva pieza”."}</div>`);
 }
 document.addEventListener("click",e=>{
@@ -232,18 +246,18 @@ function openP(p){
  if(!D.m.length){alert("Primero crea una sonda.");return}
  editP=p?p.id:null;$("fp").reset();const f=$("fp").elements;
  f.sonda.innerHTML=D.m.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join("");
- const v=p||{s:sel||D.m[0].id,c:"",p:"",cant:1,e:"Pendiente",prov:"",oc:"",f:""};
- f.sonda.value=v.s;fillUnits(v.s,p?(v.u||""):undefined);fillKits(p?v.c:undefined);f.pieza.value=v.p;f.cod.value=v.cod||"";f.cant.value=v.cant;f.etapa.value=v.e;f.oc.value=v.oc;f.smm.value=v.smm||"";f.fecha.value=v.f;
- $("dd").style.visibility=p?"visible":"hidden";$("ga").hidden=!!p;$("dp").showModal();
+ const v=p||{s:sel||D.m[0].id,c:"",p:"",cant:1,e:"Pendiente",prov:"",oc:"",f:today};
+ f.sonda.value=v.s;fillUnits(v.s,p?(v.u||""):undefined);fillKits(p?v.c:undefined);f.pieza.value=v.p;f.cod.value=v.cod||"";f.cant.value=v.cant;f.etapa.value=v.e;f.oc.value=v.oc;f.smm.value=v.smm||"";f.obs.value=v.obs||"";f.fecha.value=v.f;
+ $("pt").textContent=p?"Editar pieza":"Nueva pieza";$("dd").style.visibility=p?"visible":"hidden";$("ga").hidden=!!p;$("dp").showModal();
 }
 $("np").onclick=()=>openP();$("cp").onclick=()=>$("dp").close();
 function savePiece(){const f=$("fp").elements;
  const uv=f.unidad.value;let u=uv===NEW?f.unidadN.value.trim():untok(uv);if(u.toLowerCase()==="sin unidad")u="";
  const c=f.comp.value===NEW?f.compN.value.trim():f.comp.value;
- const o={id:editP||"p"+Date.now(),s:f.sonda.value,c:c,p:f.pieza.value.trim(),cod:f.cod.value.trim(),cant:+f.cant.value||1,e:f.etapa.value,prov:(D.p.find(p=>p.id===editP)||{}).prov||"",oc:f.oc.value.trim(),smm:f.smm.value.trim(),u:u,f:f.fecha.value};
+ const o={id:editP||"p"+Date.now(),s:f.sonda.value,c:c,p:f.pieza.value.trim(),cod:f.cod.value.trim(),cant:+f.cant.value||1,e:f.etapa.value,prov:(D.p.find(p=>p.id===editP)||{}).prov||"",oc:f.oc.value.trim(),smm:f.smm.value.trim(),obs:f.obs.value.trim(),u:u,f:f.fecha.value};
  const i=D.p.findIndex(p=>p.id===editP);if(i>=0)D.p[i]=o;else D.p.push(o);sel=o.s;save();render();return o}
 $("fp").onsubmit=()=>{savePiece()};
-$("ga").onclick=()=>{const fo=$("fp");if(!fo.reportValidity())return;const o=savePiece(),f=fo.elements;editP=null;fillUnits(o.s,o.u);fillKits(o.c);f.pieza.value="";f.cod.value="";f.cant.value=1;f.oc.value="";f.smm.value="";f.fecha.value="";f.pieza.focus()};
+$("ga").onclick=()=>{const fo=$("fp");if(!fo.reportValidity())return;const o=savePiece(),f=fo.elements;editP=null;fillUnits(o.s,o.u);fillKits(o.c);f.pieza.value="";f.cod.value="";f.cant.value=1;f.oc.value="";f.smm.value="";f.fecha.value=today;f.obs.value="";f.pieza.focus()};
 $("dd").onclick=()=>{if(confirm("¿Eliminar esta pieza?")){D.p=D.p.filter(p=>p.id!==editP);save();render();$("dp").close()}};
 let editU=null,uReset=true;const UDEF="#e8a200";
 function openU(sid,u){editU={s:sid,u};const f=$("fu").elements,c=D.uc[ukey(sid,u)];f.n.value=u===""?"Sin unidad":u;f.c.value=c||UDEF;uReset=!c;$("du").showModal()}
@@ -285,8 +299,8 @@ $("fv").onsubmit=()=>{const f=$("fv").elements,o={t:f.t.value.trim(),r:f.r.value
 $("ei").onclick=()=>{
  const f=$("fv").elements,m=D.m.find(x=>x.id===sel),ps=piecesOf(editE),w=window.open("","_blank");
  if(!w){alert("Permite las ventanas emergentes para imprimir.");return}
- const rows=ps.map(p=>"<tr><td>"+esc(p.p)+"</td><td>"+esc(p.cod||"—")+"</td><td>"+(p.cant||1)+"</td><td>"+esc(p.e)+"</td><td>"+esc(p.oc||"—")+"</td><td>"+esc(p.smm||"—")+"</td><td>"+fmt(p.f)+"</td></tr>").join("");
- w.document.write("<!doctype html><html lang=es><meta charset=utf-8><title>Evaluación – "+esc(ps[0].c)+"</title><style>body{font:14px Arial,sans-serif;margin:24px;color:#000}h1{font-size:20px;margin:0 0 6px}p{margin:2px 0}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #888;padding:4px 6px;text-align:left;font-size:13px}.t{white-space:pre-wrap;border:1px solid #888;padding:8px;min-height:140px}.f{display:flex;justify-content:space-between;margin-top:56px}.f div{border-top:1px solid #000;width:40%;text-align:center;padding-top:4px}</style><h1>Evaluación escrita de componente</h1><p><b>Sonda:</b> "+esc(m.n)+" &nbsp; <b>Ingreso:</b> "+fmt(m.ing)+"</p><p><b>Unidad:</b> "+esc(ps[0].u||"Sin unidad")+"</p><p><b>Componente:</b> "+esc(ps[0].c)+" &nbsp; <b>Avance:</b> "+prog(ps)+" %</p><table><tr><th>Pieza</th><th>Código</th><th>Cant.</th><th>Etapa</th><th>RQ</th><th>SMM3</th><th>Prometida</th></tr>"+rows+"</table><p><b>Evaluación:</b></p><div class=t>"+esc(f.t.value)+"</div><p style='margin-top:10px'><b>Responsable:</b> "+esc(f.r.value)+" &nbsp; <b>Fecha:</b> "+esc(f.f.value)+"</p><div class=f><div>Responsable</div><div>Supervisor</div></div>");
+ const rows=ps.map(p=>"<tr><td>"+esc(p.p)+"</td><td>"+esc(p.cod||"—")+"</td><td>"+(p.cant||1)+"</td><td>"+esc(p.obs||"—")+"</td><td>"+esc(p.e)+"</td><td>"+esc(p.oc||"—")+"</td><td>"+esc(p.smm||"—")+"</td><td>"+fmt(p.f)+"</td></tr>").join("");
+ w.document.write("<!doctype html><html lang=es><meta charset=utf-8><title>Evaluación – "+esc(ps[0].c)+"</title><style>body{font:14px Arial,sans-serif;margin:24px;color:#000}h1{font-size:20px;margin:0 0 6px}p{margin:2px 0}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #888;padding:4px 6px;text-align:left;font-size:13px}.t{white-space:pre-wrap;border:1px solid #888;padding:8px;min-height:140px}.f{display:flex;justify-content:space-between;margin-top:56px}.f div{border-top:1px solid #000;width:40%;text-align:center;padding-top:4px}</style><h1>Evaluación escrita de componente</h1><p><b>Sonda:</b> "+esc(m.n)+" &nbsp; <b>Ingreso:</b> "+fmt(m.ing)+"</p><p><b>Unidad:</b> "+esc(ps[0].u||"Sin unidad")+"</p><p><b>Componente:</b> "+esc(ps[0].c)+" &nbsp; <b>Avance:</b> "+prog(ps)+" %</p><table><tr><th>Pieza</th><th>Código</th><th>Cant.</th><th>Observación</th><th>Etapa</th><th>RQ</th><th>SMM3</th><th>Prometida</th></tr>"+rows+"</table><p><b>Evaluación:</b></p><div class=t>"+esc(f.t.value)+"</div><p style='margin-top:10px'><b>Responsable:</b> "+esc(f.r.value)+" &nbsp; <b>Fecha:</b> "+esc(f.f.value)+"</p><div class=f><div>Responsable</div><div>Supervisor</div></div>");
  w.document.close();w.focus();w.print()};
 
 /* ===== EDITAR COMPONENTE ===== */
@@ -305,6 +319,18 @@ $("fk").onsubmit=()=>{const f=$("fk").elements,c=f.c.value.trim();let u=f.u.valu
 $("kd").onclick=()=>{const n=piecesOf(editK).length;
  if(!confirm("¿Eliminar este componente y sus "+n+" pieza"+(n===1?"":"s")+"?"))return;
  D.p=D.p.filter(p=>!(p.s===sel&&ukey(sel,p.u||"")+"|"+p.c===editK));delete D.ev[editK];save();render();$("dk").close()};
+
+/* ===== PLANTILLA H600DTH ===== */
+$("tpl").onclick=()=>{
+ const m=D.m.find(x=>x.id===sel);
+ if(!m){alert("Primero crea o selecciona una sonda.");return}
+ const has=new Set(D.p.filter(p=>p.s===m.id).map(p=>[p.u||"",p.c,p.p].join("|")));
+ const nuevas=TPL.filter(t=>!has.has(t.join("|")));
+ if(!nuevas.length){alert("La sonda ya tiene todas las piezas de la plantilla.");return}
+ if(!confirm("Se agregarán "+nuevas.length+" piezas (etapa Pendiente) a la sonda "+m.n+". ¿Continuar?"))return;
+ const t0=Date.now();
+ nuevas.forEach((t,i)=>D.p.push(mkP(m.id,t,t0+"_"+i)));
+ save();render()};
 
 /* ===== SINCRONIZACIÓN COMPARTIDA (Firebase Realtime Database) ===== */
 const FIREBASE_CONFIG={
