@@ -321,7 +321,7 @@ function initSync(){
  if(!window.firebase||FIREBASE_CONFIG.databaseURL.startsWith("PEGA")){setStatus("● Solo local (sin Firebase)","#999");return}
  try{
   firebase.initializeApp(FIREBASE_CONFIG);
-  ref=firebase.database().ref("sondas-v3");
+  ref=firebase.database().ref("sondas");
   setStatus("● Conectando…","#e8a200");
   ref.on("value",snap=>{
    const v=snap.val();
